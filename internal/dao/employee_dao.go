@@ -12,4 +12,11 @@ func (r *EmployeeRepository) Create(emp *model.Employee) error {
 	if err != nil { return err }
 	id, _ := result.LastInsertId(); emp.ID = int(id); return nil
 }
-func (r *EmployeeRepository) GetByID(id int) (*model.Employee, error) { return nil, nil }
+func (r *EmployeeRepository) GetByID(id int) (*model.Employee, error) {
+	emp := &model.Employee{}
+	err := r.db.QueryRow(`SELECT id, first_name, last_name, job_title, country, salary FROM employees WHERE id = ?`, id).
+		Scan(&emp.ID, &emp.FirstName, &emp.LastName, &emp.JobTitle, &emp.Country, &emp.Salary)
+	if err == sql.ErrNoRows { return nil, nil }
+	if err != nil { return nil, err }
+	return emp, nil
+}
