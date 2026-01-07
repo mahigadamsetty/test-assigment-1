@@ -1,7 +1,17 @@
 package service
-import ("errors"; "test-assignment/internal/dao"; "test-assignment/internal/model")
+import ("errors"; "strings"; "test-assignment/internal/dao"; "test-assignment/internal/model")
 var ErrInvalidEmployee = errors.New("invalid employee data")
 type EmployeeServiceInterface interface { CreateEmployee(employee model.Employee) error }
 type employeeService struct { repo dao.EmployeeRepositoryInterface }
 func NewEmployeeService(repo dao.EmployeeRepositoryInterface) *employeeService { return &employeeService{repo: repo} }
-func (s *employeeService) CreateEmployee(employee model.Employee) error { return s.repo.Create(&employee) }
+func (s *employeeService) validateEmployee(e model.Employee) error {
+	if strings.TrimSpace(e.FirstName) == "" || strings.TrimSpace(e.LastName) == "" ||
+		strings.TrimSpace(e.JobTitle) == "" || strings.TrimSpace(e.Country) == "" || e.Salary <= 0 {
+		return ErrInvalidEmployee
+	}
+	return nil
+}
+func (s *employeeService) CreateEmployee(employee model.Employee) error {
+	if err := s.validateEmployee(employee); err != nil { return err }
+	return s.repo.Create(&employee)
+}
