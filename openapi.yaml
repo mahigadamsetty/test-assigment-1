@@ -1,0 +1,668 @@
+openapi: 3.0.3
+info:
+  title: Employee Management API
+  description: |
+    A RESTful API for managing employee records with full CRUD operations.
+    
+    ## Features
+    - Create, Read, Update, and Delete employee records
+    - Input validation for all required fields
+    - SQLite database backend
+    - Clean architecture with comprehensive test coverage
+    
+    ## Validation Rules
+    - First Name: Required, non-empty
+    - Last Name: Required, non-empty
+    - Job Title: Required, non-empty
+    - Country: Required, non-empty
+    - Salary: Required, must be greater than 0
+  version: 1.0.0
+  contact:
+    name: API Support
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+
+tags:
+  - name: Employees
+    description: Employee management operations
+
+paths:
+  /employees:
+    post:
+      tags:
+        - Employees
+      summary: Create a new employee
+      description: Creates a new employee record with all required information
+      operationId: createEmployee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeInput'
+            examples:
+              developer:
+                summary: Developer example
+                value:
+                  firstName: Mahi
+                  lastName: Kumar
+                  jobTitle: Developer
+                  country: USA
+                  salary: 70000
+              manager:
+                summary: Manager example
+                value:
+                  firstName: John
+                  lastName: Doe
+                  jobTitle: Manager
+                  country: UK
+                  salary: 90000
+      responses:
+        '201':
+          description: Employee created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessMessage'
+              example:
+                message: Employee created successfully
+        '400':
+          description: Invalid input - validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                emptyFirstName:
+                  summary: Empty first name
+                  value:
+                    error: invalid employee data
+                negativeSalary:
+                  summary: Negative salary
+                  value:
+                    error: invalid employee data
+                invalidJSON:
+                  summary: Invalid JSON format
+                  value:
+                    error: "Invalid request body: unexpected end of JSON input"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal server error
+
+    get:
+      tags:
+        - Employees
+      summary: Get all employees
+      description: Retrieves a list of all employee records
+      operationId: getAllEmployees
+      responses:
+        '200':
+          description: List of all employees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Employee'
+              example:
+                - id: 1
+                  firstName: Mahi
+                  lastName: Kumar
+                  jobTitle: Developer
+                  country: USA
+                  salary: 70000
+                - id: 2
+                  firstName: John
+                  lastName: Doe
+                  jobTitle: Manager
+                  country: UK
+                  salary: 90000
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal server error
+
+  /employees/{id}:
+    get:
+      tags:
+        - Employees
+      summary: Get employee by ID
+      description: Retrieves a specific employee record by their ID
+      operationId: getEmployeeById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Employee ID
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+      responses:
+        '200':
+          description: Employee details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+              example:
+                id: 1
+                firstName: Mahi
+                lastName: Kumar
+                jobTitle: Developer
+                country: USA
+                salary: 70000
+        '400':
+          description: Invalid employee ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Invalid employee ID
+        '404':
+          description: Employee not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Employee not found
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal server error
+
+    put:
+      tags:
+        - Employees
+      summary: Update employee
+      description: Updates an existing employee record with new information
+      operationId: updateEmployee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Employee ID
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeInput'
+            example:
+              firstName: Mahidhar
+              lastName: Kumar
+              jobTitle: Senior Developer
+              country: Canada
+              salary: 90000
+      responses:
+        '200':
+          description: Employee updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessMessage'
+              example:
+                message: Employee updated successfully
+        '400':
+          description: Invalid input or employee ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidData:
+                  summary: Invalid employee data
+                  value:
+                    error: invalid employee data
+                invalidId:
+                  summary: Invalid ID format
+                  value:
+                    error: Invalid employee ID
+        '404':
+          description: Employee not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Employee not found
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal server error
+
+    delete:
+      tags:
+        - Employees
+      summary: Delete employee
+      description: Deletes an employee record from the system
+      operationId: deleteEmployee
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Employee ID
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+      responses:
+        '200':
+          description: Employee deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessMessage'
+              example:
+                message: Employee deleted successfully
+        '400':
+          description: Invalid employee ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Invalid employee ID
+        '404':
+          description: Employee not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Employee not found
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal server error
+
+  /employees/{id}/salary:
+    get:
+      tags:
+        - Employees
+      summary: Calculate net salary with TDS deductions
+      description: |
+        Calculates the net salary for an employee after TDS (Tax Deducted at Source) deductions.
+        
+        **TDS Rates:**
+        - India: 10%
+        - United States/USA: 12%
+        - All other countries: 0%
+      operationId: calculateNetSalary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Employee ID
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+      responses:
+        '200':
+          description: Salary calculation with TDS details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalaryCalculation'
+              examples:
+                india:
+                  summary: Employee from India (10% TDS)
+                  value:
+                    employeeId: 1
+                    grossSalary: 100000
+                    tdsRate: 10
+                    tdsAmount: 10000
+                    netSalary: 90000
+                    country: India
+                usa:
+                  summary: Employee from USA (12% TDS)
+                  value:
+                    employeeId: 2
+                    grossSalary: 100000
+                    tdsRate: 12
+                    tdsAmount: 12000
+                    netSalary: 88000
+                    country: United States
+                other:
+                  summary: Employee from other country (0% TDS)
+                  value:
+                    employeeId: 3
+                    grossSalary: 100000
+                    tdsRate: 0
+                    tdsAmount: 0
+                    netSalary: 100000
+                    country: Canada
+        '400':
+          description: Invalid employee ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Invalid employee ID
+        '404':
+          description: Employee not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Employee not found
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal server error
+
+  /salary-stats:
+    get:
+      tags:
+        - Employees
+      summary: Get salary statistics by country
+      description: |
+        Retrieves salary statistics (minimum, maximum, and average) for all employees in a specific country.
+        Returns 404 if no employees found for the given country.
+      operationId: getSalaryStatsByCountry
+      parameters:
+        - name: country
+          in: query
+          required: true
+          description: Country name to filter employees
+          schema:
+            type: string
+            minLength: 1
+          example: USA
+      responses:
+        '200':
+          description: Salary statistics for the specified country
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalaryStats'
+              example:
+                country: USA
+                minSalary: 50000
+                maxSalary: 120000
+                averageSalary: 85000
+        '400':
+          description: Missing or invalid country parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Country parameter is required
+        '404':
+          description: No employees found for the specified country
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: No employees found for the specified country
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal server error
+
+  /salary-average:
+    get:
+      tags:
+        - Employees
+      summary: Get average salary by job title
+      description: |
+        Calculates the average salary for all employees with a specific job title.
+        Returns 404 if no employees found with the given job title.
+      operationId: getAverageSalaryByJobTitle
+      parameters:
+        - name: jobTitle
+          in: query
+          required: true
+          description: Job title to calculate average salary for
+          schema:
+            type: string
+            minLength: 1
+          example: Developer
+      responses:
+        '200':
+          description: Average salary for the specified job title
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobTitle:
+                    type: string
+                    description: Job title
+                    example: Developer
+                  averageSalary:
+                    type: number
+                    format: float
+                    description: Average salary for this job title
+                    example: 75000.50
+              example:
+                jobTitle: Developer
+                averageSalary: 75000.50
+        '400':
+          description: Missing or invalid jobTitle parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Job title parameter is required
+        '404':
+          description: No employees found with the specified job title
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: No employees found with the specified job title
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Internal server error
+
+components:
+  schemas:
+    Employee:
+      type: object
+      required:
+        - id
+        - firstName
+        - lastName
+        - jobTitle
+        - country
+        - salary
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the employee
+          example: 1
+          readOnly: true
+        firstName:
+          type: string
+          description: Employee's first name
+          minLength: 1
+          example: Mahi
+        lastName:
+          type: string
+          description: Employee's last name
+          minLength: 1
+          example: Kumar
+        jobTitle:
+          type: string
+          description: Employee's job title
+          minLength: 1
+          example: Developer
+        country:
+          type: string
+          description: Employee's country of residence
+          minLength: 1
+          example: USA
+        salary:
+          type: integer
+          description: Employee's annual salary
+          minimum: 1
+          example: 70000
+
+    EmployeeInput:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - jobTitle
+        - country
+        - salary
+      properties:
+        firstName:
+          type: string
+          description: Employee's first name (required, non-empty)
+          minLength: 1
+          example: Mahi
+        lastName:
+          type: string
+          description: Employee's last name (required, non-empty)
+          minLength: 1
+          example: Kumar
+        jobTitle:
+          type: string
+          description: Employee's job title (required, non-empty)
+          minLength: 1
+          example: Developer
+        country:
+          type: string
+          description: Employee's country of residence (required, non-empty)
+          minLength: 1
+          example: USA
+        salary:
+          type: integer
+          description: Employee's annual salary (must be positive)
+          minimum: 1
+          example: 70000
+
+    SuccessMessage:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Success message
+          example: Employee created successfully
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message describing what went wrong
+          example: invalid employee data
+
+    SalaryCalculation:
+      type: object
+      required:
+        - employeeId
+        - grossSalary
+        - tdsRate
+        - tdsAmount
+        - netSalary
+        - country
+      properties:
+        employeeId:
+          type: integer
+          description: ID of the employee
+          example: 1
+        grossSalary:
+          type: integer
+          description: Employee's gross salary (before deductions)
+          example: 100000
+        tdsRate:
+          type: number
+          format: float
+          description: TDS rate percentage (10% for India, 12% for USA, 0% for others)
+          example: 10
+        tdsAmount:
+          type: number
+          format: float
+          description: Amount deducted as TDS
+          example: 10000
+        netSalary:
+          type: number
+          format: float
+          description: Net salary after TDS deduction
+          example: 90000
+        country:
+          type: string
+          description: Employee's country
+          example: India
+
+    SalaryStats:
+      type: object
+      required:
+        - country
+        - minSalary
+        - maxSalary
+        - averageSalary
+      properties:
+        country:
+          type: string
+          description: Country name
+          example: USA
+        minSalary:
+          type: number
+          format: float
+          description: Minimum salary in this country
+          example: 50000
+        maxSalary:
+          type: number
+          format: float
+          description: Maximum salary in this country
+          example: 120000
+        averageSalary:
+          type: number
+          format: float
+          description: Average salary in this country
+          example: 85000
